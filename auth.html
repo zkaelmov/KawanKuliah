@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk & Daftar — KawanKuliah</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            },
+            surface: '#F8FAFC',
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-nav {
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #toast {
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-700">
+
+  <!-- NAVBAR MINIMAL -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Logo (terhubung ke index.html) -->
+      <a href="index.html" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-700 transition">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+        </div>
+        <span class="font-bold text-lg tracking-tight text-slate-900">
+          Kawan<span class="text-brand-600">Kuliah</span>
+        </span>
+      </a>
+
+      <!-- Link kembali ke Landing Page -->
+      <a href="index.html" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-600 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Kembali ke Beranda
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 flex items-center justify-center px-4 sm:px-6 py-12 relative overflow-hidden">
+    <!-- Subtle Glow matching index.html -->
+    <div class="absolute inset-0 -z-10 pointer-events-none">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[680px] h-[340px] bg-indigo-100/70 rounded-full blur-3xl opacity-70"></div>
+    </div>
+
+    <div class="w-full max-w-md">
+      <!-- Auth Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+        <!-- Header Card -->
+        <div class="px-6 sm:px-8 pt-7 pb-5 text-center border-b border-slate-100 bg-surface/60">
+          <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-sm mb-3">
+            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+          </div>
+          <h1 id="authTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900">Masuk ke KawanKuliah</h1>
+          <p id="authSubtitle" class="mt-1 text-sm text-slate-500">Lanjutkan pantau jadwal dan tugas kelompokmu.</p>
+
+          <!-- Tab Switcher -->
+          <div class="mt-5 p-1 bg-slate-200/60 rounded-xl grid grid-cols-2 gap-1">
+            <button type="button" id="tabLogin" class="py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm">
+              Sign In
+            </button>
+            <button type="button" id="tabRegister" class="py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+              Sign Up
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <!-- FORM SIGN IN -->
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label for="loginEmail" class="block text-sm font-semibold text-slate-800 mb-1.5">Email Kampus</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginEmail" type="email" required placeholder="nama@kampus.ac.id"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="loginPassword" class="block text-sm font-semibold text-slate-800">Password</label>
+                <button type="button" id="forgotPassBtn" class="text-xs font-semibold text-brand-600 hover:underline cursor-pointer">Lupa password?</button>
+              </div>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginPassword" type="password" required placeholder="Masukkan password"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer mt-2">
+              Masuk Sekarang
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+            </button>
+
+            <p class="text-center text-xs text-slate-500 pt-2">
+              Belum punya akun?
+              <button type="button" id="switchToRegister" class="font-bold text-brand-600 hover:underline cursor-pointer">Sign Up gratis</button>
+            </p>
+          </form>
+
+          <!-- FORM SIGN UP -->
+          <form id="registerForm" class="hidden space-y-4">
+            <div>
+              <label for="regName" class="block text-sm font-semibold text-slate-800 mb-1.5">Nama Lengkap</label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regName" type="text" required placeholder="Contoh: Raka Pratama"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regEmail" class="block text-sm font-semibold text-slate-800 mb-1.5">Email Kampus</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regEmail" type="email" required placeholder="nama@kampus.ac.id"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regMajor" class="block text-sm font-semibold text-slate-800 mb-1.5">Jurusan & Semester</label>
+              <div class="relative">
+                <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regMajor" type="text" required placeholder="Contoh: Teknik Informatika - Sem. 5"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regPassword" class="block text-sm font-semibold text-slate-800 mb-1.5">Password</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regPassword" type="password" minlength="6" required placeholder="Minimal 6 karakter"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer mt-2">
+              Buat Akun Gratis
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </button>
+
+            <p class="text-center text-xs text-slate-500 pt-2">
+              Sudah punya akun?
+              <button type="button" id="switchToLogin" class="font-bold text-brand-600 hover:underline cursor-pointer">Sign In sekarang</button>
+            </p>
+          </form>
+        </div>
+      </div>
+
+      <p class="mt-6 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+        Prototype KawanKuliah — Kelas IF24C
+      </p>
+    </div>
+  </main>
+
+  <!-- FOOTER SINGKAT -->
+  <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/70 bg-white">
+    &copy; 2026 KawanKuliah. Proyek Validasi Produk — Kelas IF24C.
+  </footer>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMessage">Berhasil!</span>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMessage');
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    function setTab(mode) {
+      if (mode === 'register') {
+        authTitle.textContent = 'Buat Akun KawanKuliah';
+        authSubtitle.textContent = 'Gratis untuk mahasiswa S1 — selesai dalam 1 menit.';
+        tabRegister.className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        tabLogin.className = 'py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+      } else {
+        authTitle.textContent = 'Masuk ke KawanKuliah';
+        authSubtitle.textContent = 'Lanjutkan pantau jadwal dan tugas kelompokmu.';
+        tabLogin.className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        tabRegister.className = 'py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // Baca parameter URL agar bisa langsung buka tab Sign Up: auth.html?mode=register
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'register') setTab('register');
+
+    tabLogin.addEventListener('click', () => setTab('login'));
+    tabRegister.addEventListener('click', () => setTab('register'));
+    document.getElementById('switchToRegister').addEventListener('click', () => setTab('register'));
+    document.getElementById('switchToLogin').addEventListener('click', () => setTab('login'));
+
+    document.getElementById('forgotPassBtn').addEventListener('click', () => {
+      showToast('Link reset password dikirim ke email kampus (simulasi).');
+    });
+
+    // Submit Sign In -> simpan nama di localStorage & arahkan ke index.html
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const userName = email.split('@')[0] || 'Mahasiswa';
+      localStorage.setItem('kk_user', userName);
+      showToast(`Berhasil masuk sebagai ${userName}! Mengalihkan...`);
+      setTimeout(() => { window.location.href = 'index.html'; }, 800);
+    });
+
+    // Submit Sign Up -> simpan nama di localStorage & arahkan ke index.html
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById('regName').value.trim();
+      const firstName = fullName.split(' ')[0] || 'Mahasiswa';
+      localStorage.setItem('kk_user', firstName);
+      showToast(`Akun ${firstName} berhasil dibuat! Mengalihkan...`);
+      setTimeout(() => { window.location.href = 'index.html'; }, 800);
+    });
+  </script>
+</body>
+</html>

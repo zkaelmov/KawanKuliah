@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KawanKuliah — Kelola Jadwal, Deadline & Tugas Kelompok Otomatis</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            },
+            surface: '#F8FAFC',
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
+            card: '0 4px 20px -2px rgba(79, 70, 229, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-nav {
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hover-lift {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .hover-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px -10px rgba(79, 70, 229, 0.14);
+    }
+    .faq-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s ease;
+    }
+    .faq-item[data-open="true"] .faq-content {
+      grid-template-rows: 1fr;
+    }
+    .faq-inner { overflow: hidden; }
+    .faq-item[data-open="true"] .faq-icon { transform: rotate(180deg); }
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: scale(0.95) translateY(10px);
+      opacity: 0;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .modal-backdrop.active .modal-panel {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+    #toast {
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+  <!-- 1. NAVBAR STICKY -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" id="logoHomeBtn" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-700 transition">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+        </div>
+        <span class="font-bold text-lg tracking-tight text-slate-900">
+          Kawan<span class="text-brand-600">Kuliah</span>
+        </span>
+      </a>
+
+      <!-- Desktop Menu -->
+      <nav id="desktopNavLinks" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="#masalah" class="landing-anchor hover:text-brand-600 transition">Masalah</a>
+        <a href="#fitur" class="landing-anchor hover:text-brand-600 transition">Fitur</a>
+        <a href="#cara-kerja" class="landing-anchor hover:text-brand-600 transition">Cara Kerja</a>
+        <a href="#harga" class="landing-anchor hover:text-brand-600 transition">Harga</a>
+        <a href="#faq" class="landing-anchor hover:text-brand-600 transition">FAQ</a>
+        <button type="button" data-open-personal class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-brand-700 font-semibold hover:bg-indigo-100 transition cursor-pointer">
+          <i data-lucide="list-todo" class="w-4 h-4"></i>
+          Tugas Individu
+        </button>
+      </nav>
+
+      <!-- CTA + Auth Buttons -->
+      <div class="flex items-center gap-2.5">
+        <div id="guestActions" class="hidden sm:flex items-center gap-2.5">
+          <button type="button" data-open-auth="login" class="px-3.5 py-2 rounded-xl text-slate-700 text-sm font-semibold hover:bg-slate-200/60 transition cursor-pointer">
+            Masuk
+          </button>
+          <button type="button" data-open-auth="register" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition shadow-sm cursor-pointer">
+            Daftar
+          </button>
+        </div>
+
+        <div id="userBadge" class="hidden items-center gap-2.5">
+          <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Halo, <span id="navUserName">Mahasiswa</span>
+          </span>
+          <button type="button" id="logoutBtn" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition cursor-pointer">
+            Keluar
+          </button>
+        </div>
+
+        <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-200/60 transition" aria-label="Buka Menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm font-medium text-slate-700 shadow-lg">
+      <button type="button" data-open-personal class="w-full text-left py-2 px-3 rounded-lg bg-indigo-50 text-brand-700 font-bold flex items-center gap-2">
+        <i data-lucide="list-todo" class="w-4 h-4"></i>
+        Tugas Individu
+      </button>
+      <a href="#masalah" class="mobile-nav-link block py-2 hover:text-brand-600">Masalah</a>
+      <a href="#fitur" class="mobile-nav-link block py-2 hover:text-brand-600">Fitur</a>
+      <a href="#cara-kerja" class="mobile-nav-link block py-2 hover:text-brand-600">Cara Kerja</a>
+      <a href="#harga" class="mobile-nav-link block py-2 hover:text-brand-600">Harga</a>
+      <a href="#faq" class="mobile-nav-link block py-2 hover:text-brand-600">FAQ</a>
+      <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+        <button type="button" data-open-auth="login" class="py-2.5 rounded-xl border border-slate-200 text-slate-800 font-semibold text-center">Masuk</button>
+        <button type="button" data-open-auth="register" class="py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-center">Daftar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 1. LANDING PAGE VIEW ==================== -->
+  <main id="landingView">
+    <!-- 2. HERO SECTION & VALUE PROPOSITION -->
+    <section class="relative pt-12 pb-20 sm:pt-20 sm:pb-24 overflow-hidden">
+      <div class="absolute inset-0 -z-10 pointer-events-none">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-indigo-100/70 rounded-full blur-3xl opacity-70"></div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-3xl mx-auto">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indigo-100 text-brand-600 text-xs sm:text-sm font-semibold shadow-sm mb-6">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Khusus Mahasiswa S1 • Zero-Setup & Anti-Ribet
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+            Kelola Jadwal Kuliah, Deadline & Tugas Kelompok Otomatis Tanpa Ribet Atur Template Manual.
+          </h1>
+
+          <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
+            KawanKuliah menyatukan pengingat tugas LMS dan board kerja kelompok dalam satu dasbor simpel—cukup input jadwal sekali, biarkan sistem mengingatkan timmu sebelum deadline.
+          </p>
+
+          <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <button type="button" data-open-personal class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 text-white font-semibold text-sm sm:text-base hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Kelola Tugas Individu
+            </button>
+            <a href="#cara-kerja" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-slate-700 font-semibold text-sm sm:text-base border border-slate-200 hover:border-indigo-200 hover:bg-indigo-50/40 transition">
+              <i data-lucide="play-circle" class="w-4 h-4 text-brand-600"></i>
+              Lihat Demo Alur
+            </a>
+          </div>
+          <p class="mt-3 text-xs text-slate-500">Tanpa kartu kredit • Tugas dengan deadline ≤ 3 hari otomatis masuk Prioritas</p>
+        </div>
+
+        <!-- HERO VISUAL: Interactive Dashboard Mockup -->
+        <div class="mt-14 max-w-5xl mx-auto">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+            <div class="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                <span class="ml-3 text-xs font-medium text-slate-500 hidden sm:inline">app.kawankuliah.id / dashboard</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                Auto-Sync dari Tugas Individu (≤ 3 Hari)
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-50/40">
+              <!-- LEFT: 3 Prioritas Tugas Hari Ini (DINAMIS dari Tugas Individu) -->
+              <div class="lg:col-span-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+                    3 Prioritas Tugas Hari Ini
+                  </h3>
+                  <button type="button" data-open-personal class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1 cursor-pointer">
+                    Kelola
+                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                  </button>
+                </div>
+
+                <!-- Container otomatis diisi oleh JavaScript -->
+                <div id="priorityListContainer" class="space-y-3"></div>
+
+                <p class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
+                  <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                  Otomatis menampilkan maks. 3 tugas individu dengan deadline ≤ 3 hari.
+                </p>
+              </div>
+
+              <!-- RIGHT: Interactive Mini Board Tugas Kelompok -->
+              <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200/80 p-4 sm:p-5 flex flex-col justify-between">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="kanban-square" class="w-4 h-4 text-brand-600"></i>
+                        Board Tugas Kelompok — Proyek KawanKuliah
+                      </h3>
+                      <p class="text-xs text-slate-500 mt-0.5">Klik badge status di kanan untuk mengubah progres secara langsung</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span id="doneCounter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        1 / 4 Selesai
+                      </span>
+                      <button type="button" id="openAddTaskBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        Tugas Tim
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="mt-3 w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="boardProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 25%"></div>
+                  </div>
+
+                  <div id="miniBoardList" class="mt-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0">RK</div>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-slate-800 truncate">Riset & Kuesioner 30 Mahasiswa</p>
+                          <p class="text-xs text-slate-500">Raka • Target: Kemarin</p>
+                        </div>
+                      </div>
+                      <button type="button" data-status="done" class="status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 hover:opacity-90 transition cursor-pointer">
+                        Done
+                      </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0">NB</div>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-slate-800 truncate">Desain Slide Presentasi Demo</p>
+                          <p class="text-xs text-slate-500">Nabila • Target: Hari ini</p>
+                        </div>
+                      </div>
+                      <button type="button" data-status="progress" class="status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-100 text-brand-700 border border-indigo-200 hover:opacity-90 transition cursor-pointer">
+                        On Progress
+                      </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">SY</div>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-slate-800 truncate">Rapikan Tabel Pricing & FAQ</p>
+                          <p class="text-xs text-slate-500">Syamil • Target: Besok</p>
+                        </div>
+                      </div>
+                      <button type="button" data-status="todo" class="status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:opacity-90 transition cursor-pointer">
+                        To Do
+                      </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold shrink-0">RF</div>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-slate-800 truncate">Upload Video Pitching 2 Menit</p>
+                          <p class="text-xs text-slate-500">Rafie • Target: Lusa</p>
+                        </div>
+                      </div>
+                      <button type="button" data-status="todo" class="status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:opacity-90 transition cursor-pointer">
+                        To Do
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-4 text-[11px] text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                  Alur klik: To Do → On Progress → Done → To Do
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROBLEM AGITATION (PAIN POINTS) -->
+    <section id="masalah" class="py-16 sm:py-20 bg-white border-y border-slate-200/70">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Masalah Mahasiswa</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Kenapa Tugas Kuliah & Kelompok Sering Keteteran?
+          </h2>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-surface border border-slate-200/80 hover-lift">
+            <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+              <i data-lucide="message-square-off" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Info tenggelam di WhatsApp</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Pengumuman deadline dan revisi dosen cepat tertutup chat bercanda di grup angkatan, akhirnya baru sadar saat H-2 jam.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-surface border border-slate-200/80 hover-lift">
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Bingung pembagian tugas & ghosting</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Tidak jelas siapa mengerjakan apa. Ujung-ujungnya satu orang yang menanggung beban kerjaan kelompok sendirian.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-surface border border-slate-200/80 hover-lift">
+            <div class="w-11 h-11 rounded-xl bg-indigo-100 text-brand-600 flex items-center justify-center mb-4">
+              <i data-lucide="sliders" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Notion terlalu ribet di-setup</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Aplikasi produktivitas serba bisa butuh waktu berjam-jam untuk merakit template manual sebelum bisa dipakai.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-8 p-5 sm:p-6 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="clock-alert" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
+            Rata-rata mahasiswa kehilangan <span class="font-bold text-brand-700">3–4 jam/minggu</span> hanya untuk mengecek ulang tugas di LMS/chat, berisiko telat submit, dan stres menanggung kerjaan kelompok sendirian.
+          </p>
+        </div>
+
+        <div class="mt-10 overflow-x-auto">
+          <table class="w-full min-w-[540px] border-collapse bg-white rounded-2xl overflow-hidden border border-slate-200">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200">
+                <th class="text-left py-4 px-5 text-sm font-bold text-slate-700 w-1/3">Aspek</th>
+                <th class="text-left py-4 px-5 text-sm font-bold text-rose-600 w-1/3">Cara Lama (Manual / WA)</th>
+                <th class="text-left py-4 px-5 text-sm font-bold text-emerald-700 bg-emerald-50/50 w-1/3">Pakai KawanKuliah</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+              <tr>
+                <td class="py-3.5 px-5 font-semibold text-slate-800">Cek Deadline</td>
+                <td class="py-3.5 px-5 text-slate-600">Scroll chat grup & buka LMS satu-satu</td>
+                <td class="py-3.5 px-5 text-slate-800 font-medium bg-emerald-50/30">Auto-reminder H-3, H-1, & H-3 jam</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-5 font-semibold text-slate-800">Setup Awal</td>
+                <td class="py-3.5 px-5 text-slate-600">Bikin template Notion/Spreadsheet dari nol</td>
+                <td class="py-3.5 px-5 text-slate-800 font-medium bg-emerald-50/30">Zero-setup, siap pakai dalam 2 menit</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-5 font-semibold text-slate-800">Tugas Kelompok</td>
+                <td class="py-3.5 px-5 text-slate-600">Saling lempar tugas, progres nggak jelas</td>
+                <td class="py-3.5 px-5 text-slate-800 font-medium bg-emerald-50/30">Board jelas: To Do / On Progress / Done</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SOLUTION & PRODUCT DEMO -->
+    <section id="fitur" class="py-16 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Solusi Simpel</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Semua yang Kamu Butuhkan, Tanpa Fitur Berlebih
+          </h2>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover-lift">
+            <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-5">
+              <i data-lucide="bell-ring" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Auto-Reminder Deadline</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Pengingat otomatis H-3, H-1, dan H-3 jam sebelum tugas ditutup. Tidak ada lagi cerita lupa submit karena ketiduran.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover-lift">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5">
+              <i data-lucide="layout-list" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Board Tugas Kelompok</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Pembagian peran dan status progres jelas tanpa ada yang saling lempar tugas. Semua anggota tahu bagiannya masing-masing.
+            </p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover-lift">
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
+              <i data-lucide="target" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Ringkasan 3 Prioritas Harian</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Tampilan bersih yang hanya menampilkan tugas paling mendesak hari ini, biar kamu tetap fokus tanpa kewalahan.
+            </p>
+          </div>
+        </div>
+
+        <div id="cara-kerja" class="mt-20 pt-14 border-t border-slate-200/80">
+          <div class="text-center max-w-xl mx-auto">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Cara Kerja</span>
+            <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Mulai dalam 3 Langkah Cepat
+            </h2>
+          </div>
+
+          <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+            <div class="relative bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-sm flex items-center justify-center mb-4">1</div>
+              <h3 class="font-bold text-slate-900 text-base">Daftar & masukkan jadwal</h3>
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                Cukup input jadwal mata kuliah semester ini—selesai dalam waktu sekitar 2 menit saja.
+              </p>
+            </div>
+            <div class="relative bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-sm flex items-center justify-center mb-4">2</div>
+              <h3 class="font-bold text-slate-900 text-base">Tambah tugas & undang tim</h3>
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                Tambahkan tugas pribadi atau bagikan link ke teman satu kelompok untuk langsung kolaborasi.
+              </p>
+            </div>
+            <div class="relative bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="w-9 h-9 rounded-full bg-emerald-500 text-white font-bold text-sm flex items-center justify-center mb-4">3</div>
+              <h3 class="font-bold text-slate-900 text-base">Terima notifikasi & pantau</h3>
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                Sistem otomatis mengingatkan sebelum deadline dan menampilkan progres tim hingga selesai.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SOCIAL PROOF & TRUST SIGNALS -->
+    <section class="py-16 sm:py-20 bg-white border-y border-slate-200/70">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="p-6 sm:p-8 rounded-2xl bg-slate-900 text-white text-center shadow-soft">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold mb-4">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+            Temuan Riset Awal
+          </div>
+          <p class="text-lg sm:text-2xl font-bold leading-snug max-w-3xl mx-auto">
+            "80% dari 30 mahasiswa aktif mengaku pernah melewatkan pengumuman tugas di grup chat, dan 73% merasa aplikasi produktivitas saat ini terlalu rumit."
+          </p>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-6 rounded-2xl bg-surface border border-slate-200/80">
+            <div class="flex gap-1 text-amber-400 mb-3">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-700 text-sm sm:text-base leading-relaxed italic">
+              "Biasanya info deadline suka kelelep di grup WA angkatan, pakai ini jadi tenang karena selalu diingetin H-1."
+            </p>
+            <div class="mt-4 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-indigo-100 text-brand-700 font-bold text-xs flex items-center justify-center">RK</div>
+              <div>
+                <p class="text-sm font-bold text-slate-900">Raka</p>
+                <p class="text-xs text-slate-500">Mahasiswa Informatika (Sem. 5)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-surface border border-slate-200/80">
+            <div class="flex gap-1 text-amber-400 mb-3">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-700 text-sm sm:text-base leading-relaxed italic">
+              "Paling ngebantu fitur bagi tugas kelompok, jadi kelihatan siapa yang udah mulai dan siapa yang belum."
+            </p>
+            <div class="mt-4 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">NB</div>
+              <div>
+                <p class="text-sm font-bold text-slate-900">Nabila</p>
+                <p class="text-xs text-slate-500">Mahasiswa Manajemen (Sem. 3)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex justify-center">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs sm:text-sm font-medium text-slate-600">
+            <i data-lucide="badge-check" class="w-4 h-4 text-brand-600"></i>
+            Dikembangkan oleh Tim KawanKuliah — Kelas IF24C, Teknik Informatika.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PRICING TIER -->
+    <section id="harga" class="py-16 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Harga Terjangkau Mahasiswa</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Pilih Paket yang Sesuai Kebutuhanmu
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-600">
+            Transparan, tanpa biaya tersembunyi. Bisa upgrade atau berhenti kapan saja.
+          </p>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover-lift">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Gratis</h3>
+              <p class="text-xs text-slate-500 mt-1">Pas buat kebutuhan kuliah pribadi</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-slate-900">Rp0</span>
+                <span class="text-sm text-slate-500">/bln</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-600">
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Jadwal kuliah lengkap</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Reminder pribadi (H-1)</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Maks. 2 grup aktif</li>
+              </ul>
+            </div>
+            <button type="button" data-plan="Gratis (Rp0/bln)" class="select-plan-btn mt-8 w-full py-2.5 rounded-xl border border-slate-200 text-slate-800 font-semibold text-sm hover:bg-slate-50 hover:border-indigo-200 transition cursor-pointer">
+              Pilih Paket
+            </button>
+          </div>
+
+          <div class="relative p-6 rounded-2xl bg-white border-2 border-brand-600 shadow-card flex flex-col justify-between hover-lift">
+            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-brand-600 text-white text-xs font-bold shadow-sm">
+              Paling Populer
+            </span>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Mahasiswa Pro</h3>
+              <p class="text-xs text-slate-500 mt-1">Bebas ribet selama satu semester penuh</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-brand-600">Rp15.000</span>
+                <span class="text-sm text-slate-500">/bln</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Semua fitur paket Gratis</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Grup unlimited</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Sinkronisasi otomatis LMS / Google Calendar</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Ekspor laporan progres</li>
+              </ul>
+            </div>
+            <button type="button" data-plan="Mahasiswa Pro (Rp15.000/bln)" class="select-plan-btn mt-8 w-full py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition shadow-sm cursor-pointer">
+              Pilih Paket
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between hover-lift">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Paket Tim/Kelas</h3>
+              <p class="text-xs text-slate-500 mt-1">Cocok untuk tugas besar atau organisasi</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-slate-900">Rp39.000</span>
+                <span class="text-sm text-slate-500">/bln</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-600">
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Semua fitur Mahasiswa Pro</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Untuk 1 tim proyek besar hingga 10 orang</li>
+                <li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> Ringkasan kontribusi tiap anggota</li>
+              </ul>
+            </div>
+            <button type="button" data-plan="Paket Tim/Kelas (Rp39.000/bln)" class="select-plan-btn mt-8 w-full py-2.5 rounded-xl border border-slate-200 text-slate-800 font-semibold text-sm hover:bg-slate-50 hover:border-indigo-200 transition cursor-pointer">
+              Pilih Paket
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. WAITLIST FORM -->
+    <section id="waitlist" class="py-16 sm:py-20 bg-white border-y border-slate-200/70">
+      <div class="max-w-2xl mx-auto px-4 sm:px-6">
+        <div class="bg-surface rounded-2xl border border-slate-200/90 p-6 sm:p-9 shadow-soft">
+          <div class="text-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-brand-600 text-xs font-bold mb-3">
+              Akses Awal (Early Access)
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Jadilah yang Pertama Coba KawanKuliah
+            </h2>
+            <p class="mt-2 text-sm text-slate-600">
+              Daftar waitlist sekarang dan dapatkan prioritas akses gratis saat versi beta diluncurkan.
+            </p>
+          </div>
+
+          <form id="waitlistForm" class="mt-7 space-y-4">
+            <div>
+              <label for="fullName" class="block text-sm font-semibold text-slate-800 mb-1.5">Nama Lengkap</label>
+              <input id="fullName" type="text" required placeholder="Contoh: Raka Pratama"
+                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition" />
+            </div>
+
+            <div>
+              <label for="contact" class="block text-sm font-semibold text-slate-800 mb-1.5">Email Kampus / No. WhatsApp</label>
+              <input id="contact" type="text" required placeholder="raka@kampus.ac.id atau 0812xxxx"
+                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition" />
+            </div>
+
+            <div>
+              <label for="painPoint" class="block text-sm font-semibold text-slate-800 mb-1.5">Apa kendala terbesar kamu saat kerja kelompok?</label>
+              <select id="painPoint" required
+                class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition">
+                <option value="" disabled selected>Pilih salah satu kendala...</option>
+                <option value="Info deadline tenggelam di grup WA">Info deadline tenggelam di grup WA</option>
+                <option value="Anggota kelompok susah dihubungi / ghosting">Anggota kelompok susah dihubungi / ghosting</option>
+                <option value="Bingung bagi tugas & pantau progres">Bingung bagi tugas & pantau progres</option>
+                <option value="Template Notion/Spreadsheet terlalu ribet">Template Notion/Spreadsheet terlalu ribet</option>
+              </select>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-600 text-white font-bold text-sm sm:text-base hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer">
+              Gabung Waitlist
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FAQ ACCORDION -->
+    <section id="faq" class="py-16 sm:py-20">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-10">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-600">FAQ</span>
+          <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Pertanyaan yang Sering Ditanyakan
+          </h2>
+        </div>
+
+        <div class="space-y-3" id="faqList">
+          <div class="faq-item bg-white rounded-2xl border border-slate-200/80 overflow-hidden" data-open="true">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 text-sm sm:text-base cursor-pointer">
+              <span>Apakah benar-benar gratis?</span>
+              <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0"></i>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <p class="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                  Ya! Paket Gratis bisa dipakai selamanya untuk mencatat jadwal kuliah, pengingat tugas pribadi, dan kolaborasi hingga 2 grup aktif tanpa biaya apa pun.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item bg-white rounded-2xl border border-slate-200/80 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 text-sm sm:text-base cursor-pointer">
+              <span>Apakah data tugas & jadwal saya aman?</span>
+              <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0"></i>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <p class="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                  Aman. Data jadwal dan daftar tugasmu hanya digunakan untuk keperluan pengingat di dalam aplikasi dan tidak akan dijual atau dibagikan ke pihak ketiga.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item bg-white rounded-2xl border border-slate-200/80 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 text-sm sm:text-base cursor-pointer">
+              <span>Apa bedanya dengan Google Calendar/Notion?</span>
+              <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0"></i>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <p class="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                  Google Calendar hanya menampilkan jadwal tanpa board pembagian tugas kelompok, sedangkan Notion butuh setup manual yang rumit. KawanKuliah langsung siap pakai dengan fokus khusus alur kuliah mahasiswa.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item bg-white rounded-2xl border border-slate-200/80 overflow-hidden" data-open="false">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 text-sm sm:text-base cursor-pointer">
+              <span>Bisa dibuka lewat HP?</span>
+              <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0"></i>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <p class="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                  Bisa banget. Tampilan KawanKuliah responsif penuh di layar HP maupun laptop, jadi kamu bisa cek deadline atau update status tugas kelompok kapan saja.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 2. HALAMAN TUGAS INDIVIDU ==================== -->
+  <section id="personalTasksView" class="hidden min-h-[calc(100vh-4rem)] py-10 sm:py-12 px-4 sm:px-6">
+    <div class="max-w-5xl mx-auto">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div>
+          <button type="button" id="backFromPersonalBtn" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-brand-600 transition mb-2 cursor-pointer">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            Kembali ke Beranda
+          </button>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center">
+              <i data-lucide="list-todo" class="w-5 h-5"></i>
+            </span>
+            Daftar Tugas Individu
+          </h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Setiap tugas dengan deadline <span class="font-bold text-rose-600">≤ 3 hari</span> otomatis masuk ke <span class="font-bold text-slate-800">3 Prioritas Tugas Hari Ini</span> di halaman utama.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Mendesak (≤ 3 Hari)</p>
+            <p id="statUrgent" class="text-lg font-extrabold text-rose-600">0</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-center">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Tugas</p>
+            <p id="statTotal" class="text-lg font-extrabold text-slate-900">0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form Tambah Tugas Individu -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 sticky top-24">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-brand-600"></i>
+            Tambah Tugas Individu
+          </h2>
+
+          <form id="personalTaskForm" class="space-y-4">
+            <div>
+              <label for="ptTitle" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Tugas</label>
+              <input id="ptTitle" type="text" required placeholder="Contoh: Resume Jurnal Pertemuan 6"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="ptCourse" class="block text-xs font-bold text-slate-700 mb-1.5">Mata Kuliah</label>
+              <input id="ptCourse" type="text" required placeholder="Contoh: Jaringan Komputer"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label for="ptDeadline" class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal & Jam Deadline</label>
+              <input id="ptDeadline" type="datetime-local" required
+                class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Simpan Tugas
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Semua Tugas Individu -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <h2 class="text-base font-bold text-slate-900">Semua Tugas Kamu</h2>
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+              <button type="button" data-filter="all" class="pt-filter px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer">Semua</button>
+              <button type="button" data-filter="pending" class="pt-filter px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Belum</button>
+              <button type="button" data-filter="done" class="pt-filter px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Selesai</button>
+            </div>
+          </div>
+
+          <div id="personalTasksList" class="mt-4 space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. HALAMAN AUTENTIKASI ==================== -->
+  <section id="authView" class="hidden min-h-[calc(100vh-4rem)] py-12 sm:py-16 px-4 sm:px-6 relative overflow-hidden">
+    <div class="absolute inset-0 -z-10 pointer-events-none">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[640px] h-[320px] bg-indigo-100/70 rounded-full blur-3xl opacity-70"></div>
+    </div>
+
+    <div class="max-w-md mx-auto">
+      <button type="button" id="backToHomeBtn" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-600 transition mb-6 cursor-pointer">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Kembali ke Beranda
+      </button>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+        <div class="px-6 sm:px-8 pt-7 pb-5 text-center border-b border-slate-100 bg-surface/60">
+          <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-sm mb-3">
+            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+          </div>
+          <h2 id="authTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900">Masuk ke KawanKuliah</h2>
+          <p id="authSubtitle" class="mt-1 text-sm text-slate-500">Lanjutkan pantau jadwal dan tugas kelompokmu.</p>
+
+          <div class="mt-5 p-1 bg-slate-200/60 rounded-xl grid grid-cols-2 gap-1">
+            <button type="button" id="tabLogin" class="py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm">
+              Masuk
+            </button>
+            <button type="button" id="tabRegister" class="py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+              Bikin Akun
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <form id="loginForm" class="space-y-4">
+            <div>
+              <label for="loginEmail" class="block text-sm font-semibold text-slate-800 mb-1.5">Email Kampus</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginEmail" type="email" required placeholder="nama@kampus.ac.id"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="loginPassword" class="block text-sm font-semibold text-slate-800">Password</label>
+                <button type="button" id="forgotPassBtn" class="text-xs font-semibold text-brand-600 hover:underline cursor-pointer">Lupa password?</button>
+              </div>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginPassword" type="password" required placeholder="Masukkan password"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer mt-2">
+              Masuk Sekarang
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+            </button>
+
+            <p class="text-center text-xs text-slate-500 pt-2">
+              Belum punya akun?
+              <button type="button" id="switchToRegister" class="font-bold text-brand-600 hover:underline cursor-pointer">Daftar gratis di sini</button>
+            </p>
+          </form>
+
+          <form id="registerForm" class="hidden space-y-4">
+            <div>
+              <label for="regName" class="block text-sm font-semibold text-slate-800 mb-1.5">Nama Lengkap</label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regName" type="text" required placeholder="Contoh: Raka Pratama"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regEmail" class="block text-sm font-semibold text-slate-800 mb-1.5">Email Kampus</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regEmail" type="email" required placeholder="nama@kampus.ac.id"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regMajor" class="block text-sm font-semibold text-slate-800 mb-1.5">Jurusan & Semester</label>
+              <div class="relative">
+                <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regMajor" type="text" required placeholder="Contoh: Teknik Informatika - Sem. 5"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="regPassword" class="block text-sm font-semibold text-slate-800 mb-1.5">Password</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="regPassword" type="password" minlength="6" required placeholder="Minimal 6 karakter"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer mt-2">
+              Buat Akun Gratis
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </button>
+
+            <p class="text-center text-xs text-slate-500 pt-2">
+              Sudah punya akun?
+              <button type="button" id="switchToLogin" class="font-bold text-brand-600 hover:underline cursor-pointer">Masuk sekarang</button>
+            </p>
+          </form>
+        </div>
+      </div>
+
+      <p class="mt-6 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+        Prototype KawanKuliah • Data disimpan sementara di browser (demo)
+      </p>
+    </div>
+  </section>
+
+  <!-- 9. FOOTER -->
+  <footer class="bg-slate-900 text-slate-400 py-10 border-t border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="text-center sm:text-left">
+        <div class="flex items-center justify-center sm:justify-start gap-2 text-white font-bold text-lg">
+          <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center">
+            <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+          </div>
+          KawanKuliah
+        </div>
+        <p class="mt-2 text-xs text-slate-400">
+          Asisten pengingat jadwal, deadline, dan kolaborasi tugas kelompok untuk mahasiswa S1.
+        </p>
+      </div>
+
+      <div class="text-center sm:text-right text-xs space-y-1">
+        <p class="text-slate-300 font-medium">Kontak Tim: tim@kawankuliah.id • @kawankuliah.id</p>
+        <p>Proyek Validasi Produk — Kelas IF24C</p>
+        <p class="text-slate-500">&copy; 2026 KawanKuliah. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: THANK YOU + MICRO-SURVEY -->
+  <div id="thankYouModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="modal-panel bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative">
+      <button type="button" id="closeThankYouModal" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Tutup">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-900">Terima Kasih, <span id="userNamePreview">Kawan</span>!</h3>
+      <p class="text-sm text-slate-600 mt-1">Kamu sudah terdaftar di daftar tunggu akses awal KawanKuliah.</p>
+
+      <div class="mt-5 p-4 rounded-xl bg-surface border border-slate-200/80">
+        <label for="microSurveyInput" class="block text-sm font-bold text-slate-800 mb-2">
+          Micro-survey singkat (opsional):
+        </label>
+        <p class="text-xs text-slate-600 mb-2.5">
+          "Fitur atau masalah perkuliahan apa yang paling mendesak untuk segera kami selesaikan di versi pertama?"
+        </p>
+        <textarea id="microSurveyInput" rows="3" placeholder="Tulis pendapatmu di sini..."
+          class="w-full px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"></textarea>
+        <button type="button" id="submitSurveyBtn" class="mt-2.5 px-4 py-2 rounded-lg bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition cursor-pointer">
+          Kirim Jawaban
+        </button>
+      </div>
+
+      <div class="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100">
+        <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+          <span class="font-bold text-brand-700">Mau bantu bentuk KawanKuliah?</span> Ikut ngobrol santai 15 menit via GMeet dan dapatkan akses <span class="font-bold">KawanKuliah Pro Gratis 3 Bulan + e-voucher kopi!</span>
+        </p>
+        <button type="button" id="bookInterviewBtn" class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:underline cursor-pointer">
+          Jadwalkan via WhatsApp / Email
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRICING PLAN CONFIRMATION -->
+  <div id="planModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="modal-panel bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center relative">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brand-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="sparkles" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Paket Dipilih!</h3>
+      <p class="mt-2 text-sm text-slate-600">
+        Kamu tertarik dengan paket <span id="selectedPlanName" class="font-bold text-brand-700"></span>. Karena saat ini masih tahap akses awal, yuk daftar waitlist untuk mengunci promo peluncuran!
+      </p>
+      <div class="mt-5 flex flex-col gap-2">
+        <a href="#waitlist" id="goToWaitlistFromModal" class="w-full py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition">
+          Lanjut ke Waitlist
+        </a>
+        <button type="button" id="closePlanModal" class="w-full py-2 rounded-xl text-slate-500 text-sm font-medium hover:bg-slate-100 transition cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH TUGAS KELOMPOK MANUAL -->
+  <div id="addTaskModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="modal-panel bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+      <button type="button" id="closeAddTaskModal" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Tutup">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-indigo-100 text-brand-600 flex items-center justify-center">
+          <i data-lucide="clipboard-plus" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Tambah Tugas Kelompok</h3>
+          <p class="text-xs text-slate-500">Input tugas tim secara manual ke board</p>
+        </div>
+      </div>
+
+      <form id="addTaskForm" class="space-y-4">
+        <div>
+          <label for="taskTitle" class="block text-sm font-semibold text-slate-800 mb-1.5">Nama Tugas</label>
+          <input id="taskTitle" type="text" required placeholder="Contoh: Bikin PPT Presentasi Bab 4"
+            class="w-full px-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="taskAssignee" class="block text-sm font-semibold text-slate-800 mb-1.5">Penanggung Jawab</label>
+            <input id="taskAssignee" type="text" required placeholder="Contoh: Dinda"
+              class="w-full px-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+          </div>
+          <div>
+            <label for="taskDeadline" class="block text-sm font-semibold text-slate-800 mb-1.5">Deadline</label>
+            <input id="taskDeadline" type="date" required
+              class="w-full px-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="taskStatus" class="block text-sm font-semibold text-slate-800 mb-1.5">Status Awal</label>
+          <select id="taskStatus"
+            class="w-full px-4 py-2.5 rounded-xl bg-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 focus:bg-white transition">
+            <option value="todo">To Do</option>
+            <option value="progress">On Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          Simpan Tugas ke Board
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMessage">Berhasil!</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT VANILLA ==================== -->
+  <script>
+    lucide.createIcons();
+
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMessage');
+    let toastTimer;
+    function showToast(message) {
+      toastMsg.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    // ---------- 1. VIEW NAVIGATION (Landing / Personal Tasks / Auth) ----------
+    const landingView = document.getElementById('landingView');
+    const personalTasksView = document.getElementById('personalTasksView');
+    const authView = document.getElementById('authView');
+    const desktopNavLinks = document.getElementById('desktopNavLinks');
+    const mobileMenu = document.getElementById('mobileMenu');
+
+    function hideAllViews() {
+      landingView.classList.add('hidden');
+      personalTasksView.classList.add('hidden');
+      authView.classList.add('hidden');
+      mobileMenu.classList.add('hidden');
+    }
+
+    function showLanding() {
+      hideAllViews();
+      landingView.classList.remove('hidden');
+      desktopNavLinks.classList.remove('md:hidden');
+      renderPriorityTasks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showPersonalTasks() {
+      hideAllViews();
+      personalTasksView.classList.remove('hidden');
+      desktopNavLinks.classList.remove('md:hidden');
+      renderPersonalTasks();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAuth(mode = 'login') {
+      hideAllViews();
+      authView.classList.remove('hidden');
+      desktopNavLinks.classList.add('md:hidden');
+      setAuthTab(mode);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        hideAllViews();
+        landingView.classList.remove('hidden');
+        mobileMenu.classList.add('hidden');
+      });
+    });
+    document.querySelectorAll('.landing-anchor').forEach(link => {
+      link.addEventListener('click', () => {
+        hideAllViews();
+        landingView.classList.remove('hidden');
+      });
+    });
+    document.querySelectorAll('[data-open-personal]').forEach(btn => {
+      btn.addEventListener('click', showPersonalTasks);
+    });
+    document.getElementById('backFromPersonalBtn').addEventListener('click', showLanding);
+    document.getElementById('backToHomeBtn').addEventListener('click', showLanding);
+    document.getElementById('logoHomeBtn').addEventListener('click', (e) => {
+      if (landingView.classList.contains('hidden')) {
+        e.preventDefault();
+        showLanding();
+      }
+    });
+
+    // ---------- 2. TUGAS INDIVIDU & AUTO-SYNC KE 3 PRIORITAS ----------
+    const PERSONAL_KEY = 'kk_personal_tasks_v1';
+
+    function makeDefaultPersonalTasks() {
+      const now = Date.now();
+      return [
+        {
+          id: 'def-1',
+          title: 'Submit Laporan SRS Final',
+          course: 'Rekayasa Perangkat Lunak',
+          deadline: new Date(now + 2.5 * 3600 * 1000).toISOString(), // ~H-3 Jam
+          done: false
+        },
+        {
+          id: 'def-2',
+          title: 'Push Fitur Auth ke GitHub',
+          course: 'Pemrograman Mobile',
+          deadline: new Date(now + 26 * 3600 * 1000).toISOString(), // ~H-1
+          done: false
+        },
+        {
+          id: 'def-3',
+          title: 'Latihan Normalisasi 3NF',
+          course: 'Basis Data',
+          deadline: new Date(now + 65 * 3600 * 1000).toISOString(), // ~H-3
+          done: false
+        }
+      ];
+    }
+
+    let personalTasks = JSON.parse(localStorage.getItem(PERSONAL_KEY) || 'null');
+    if (!Array.isArray(personalTasks) || personalTasks.length === 0) {
+      personalTasks = makeDefaultPersonalTasks();
+      localStorage.setItem(PERSONAL_KEY, JSON.stringify(personalTasks));
+    }
+
+    function savePersonalTasks() {
+      localStorage.setItem(PERSONAL_KEY, JSON.stringify(personalTasks));
+    }
+
+    function getCountdownInfo(isoStr) {
+      const diffMs = new Date(isoStr).getTime() - Date.now();
+      const diffHours = diffMs / (1000 * 60 * 60);
+      const isUrgent = diffHours <= 72; // <= 3 hari masuk prioritas!
+
+      if (diffMs < 0) {
+        return { label: 'Terlewat', isUrgent: true, badgeClass: 'bg-rose-100 text-rose-700 border-rose-200', diffMs };
+      }
+      if (diffHours < 1) {
+        const mins = Math.max(1, Math.ceil(diffMs / 60000));
+        return { label: `H-${mins} Mnt`, isUrgent: true, badgeClass: 'bg-rose-50 text-rose-600 border-rose-200', diffMs };
+      }
+      if (diffHours < 24) {
+        const hrs = Math.ceil(diffHours);
+        return { label: `H-${hrs} Jam`, isUrgent: true, badgeClass: 'bg-rose-50 text-rose-600 border-rose-200', diffMs };
+      }
+      const days = Math.ceil(diffHours / 24);
+      if (days === 1) {
+        return { label: 'H-1', isUrgent: true, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', diffMs };
+      }
+      if (days <= 3) {
+        return { label: `H-${days}`, isUrgent: true, badgeClass: 'bg-slate-100 text-slate-700 border-slate-200', diffMs };
+      }
+      return { label: `H-${days}`, isUrgent: false, badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', diffMs };
+    }
+
+    // Render 3 Prioritas di Hero Section (OTOMATIS)
+    const priorityListContainer = document.getElementById('priorityListContainer');
+    function renderPriorityTasks() {
+      const urgent = personalTasks
+        .filter(t => !t.done && getCountdownInfo(t.deadline).isUrgent)
+        .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
+        .slice(0, 3);
+
+      priorityListContainer.innerHTML = '';
+
+      if (urgent.length === 0) {
+        priorityListContainer.innerHTML = `
+          <div class="bg-white p-6 rounded-xl border border-dashed border-slate-200 text-center">
+            <p class="text-sm font-semibold text-slate-700">Tidak ada tugas mendesak (≤ 3 hari)!</p>
+            <p class="text-xs text-slate-500 mt-1">Tambahkan tugas di menu Tugas Individu untuk mengaktifkan auto-prioritas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      urgent.forEach(task => {
+        const info = getCountdownInfo(task.deadline);
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm hover:border-indigo-200 transition';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-semibold text-brand-600 uppercase tracking-wider truncate block">${task.course}</span>
+              <p class="text-sm font-bold text-slate-900 mt-0.5 truncate">${task.title}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md border text-xs font-bold ${info.badgeClass}">
+              ${info.label}
+            </span>
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+            <span class="flex items-center gap-1"><i data-lucide="bell-ring" class="w-3.5 h-3.5 text-brand-500"></i> Pengingat aktif</span>
+            <span>${new Date(task.deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} • ${new Date(task.deadline).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+          </div>
+        `;
+        priorityListContainer.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // Render Halaman Daftar Tugas Individu
+    let currentFilter = 'all';
+    const personalTasksList = document.getElementById('personalTasksList');
+    const statUrgent = document.getElementById('statUrgent');
+    const statTotal = document.getElementById('statTotal');
+
+    function renderPersonalTasks() {
+      const urgentCount = personalTasks.filter(t => !t.done && getCountdownInfo(t.deadline).isUrgent).length;
+      statUrgent.textContent = urgentCount;
+      statTotal.textContent = personalTasks.length;
+
+      let filtered = [...personalTasks].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+      if (currentFilter === 'pending') filtered = filtered.filter(t => !t.done);
+      if (currentFilter === 'done') filtered = filtered.filter(t => t.done);
+
+      personalTasksList.innerHTML = '';
+      if (filtered.length === 0) {
+        personalTasksList.innerHTML = `
+          <div class="py-10 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
+            Belum ada tugas pada filter ini.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(task => {
+        const info = getCountdownInfo(task.deadline);
+        const item = document.createElement('div');
+        item.className = `p-4 rounded-xl border transition flex flex-wrap items-center justify-between gap-3 ${task.done ? 'bg-slate-50 border-slate-100 opacity-75' : 'bg-white border-slate-200/80 hover:border-indigo-200'}`;
+        item.innerHTML = `
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <button type="button" data-toggle-pt="${task.id}" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition ${task.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-brand-600'}">
+              ${task.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </button>
+            <div class="min-w-0">
+              <p class="text-sm font-bold ${task.done ? 'line-through text-slate-400' : 'text-slate-900'}">${task.title}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                <span class="font-semibold text-brand-600">${task.course}</span>
+                <span>•</span>
+                <span>${new Date(task.deadline).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                ${(!task.done && info.isUrgent) ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-brand-700 font-bold text-[10px]">Masuk Prioritas</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${task.done ? '<span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700">Selesai</span>' : `<span class="px-2.5 py-1 rounded-md border text-xs font-bold ${info.badgeClass}">${info.label}</span>`}
+            <button type="button" data-delete-pt="${task.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        personalTasksList.appendChild(item);
+      });
+
+      personalTasksList.querySelectorAll('[data-toggle-pt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = personalTasks.find(x => x.id === btn.dataset.togglePt);
+          if (t) {
+            t.done = !t.done;
+            savePersonalTasks();
+            renderPersonalTasks();
+            renderPriorityTasks();
+          }
+        });
+      });
+
+      personalTasksList.querySelectorAll('[data-delete-pt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          personalTasks = personalTasks.filter(x => x.id !== btn.dataset.deletePt);
+          savePersonalTasks();
+          renderPersonalTasks();
+          renderPriorityTasks();
+          showToast('Tugas individu dihapus.');
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('.pt-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.pt-filter').forEach(b => {
+          b.className = 'pt-filter px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+        });
+        btn.className = 'pt-filter px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer';
+        renderPersonalTasks();
+      });
+    });
+
+    document.getElementById('personalTaskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('ptTitle').value.trim();
+      const course = document.getElementById('ptCourse').value.trim();
+      const deadlineVal = document.getElementById('ptDeadline').value;
+      const newTask = {
+        id: 'pt-' + Date.now(),
+        title,
+        course,
+        deadline: new Date(deadlineVal).toISOString(),
+        done: false
+      };
+      personalTasks.push(newTask);
+      savePersonalTasks();
+      renderPersonalTasks();
+      renderPriorityTasks();
+      e.target.reset();
+
+      const info = getCountdownInfo(newTask.deadline);
+      if (info.isUrgent) {
+        showToast(`Ditambahkan & otomatis masuk 3 Prioritas (${info.label})!`);
+      } else {
+        showToast(`Tugas "${title}" berhasil disimpan!`);
+      }
+    });
+
+    // Render awal saat halaman dibuka
+    renderPriorityTasks();
+
+    // ---------- 3. AUTH PAGE & SESSION ----------
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    function setAuthTab(mode) {
+      if (mode === 'register') {
+        authTitle.textContent = 'Buat Akun KawanKuliah';
+        authSubtitle.textContent = 'Gratis untuk mahasiswa S1 — selesai dalam 1 menit.';
+        tabRegister.className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        tabLogin.className = 'py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+      } else {
+        authTitle.textContent = 'Masuk ke KawanKuliah';
+        authSubtitle.textContent = 'Lanjutkan pantau jadwal dan tugas kelompokmu.';
+        tabLogin.className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm';
+        tabRegister.className = 'py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('[data-open-auth]').forEach(btn => {
+      btn.addEventListener('click', () => showAuth(btn.dataset.openAuth));
+    });
+    tabLogin.addEventListener('click', () => setAuthTab('login'));
+    tabRegister.addEventListener('click', () => setAuthTab('register'));
+    document.getElementById('switchToRegister').addEventListener('click', () => setAuthTab('register'));
+    document.getElementById('switchToLogin').addEventListener('click', () => setAuthTab('login'));
+    document.getElementById('forgotPassBtn').addEventListener('click', () => {
+      showToast('Link reset password dikirim ke email kampus (simulasi).');
+    });
+
+    const guestActions = document.getElementById('guestActions');
+    const userBadge = document.getElementById('userBadge');
+    const navUserName = document.getElementById('navUserName');
+
+    function setLoggedInUser(name) {
+      navUserName.textContent = name;
+      guestActions.classList.remove('sm:flex');
+      guestActions.classList.add('hidden');
+      userBadge.classList.remove('hidden');
+      userBadge.classList.add('flex');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      guestActions.classList.remove('hidden');
+      guestActions.classList.add('sm:flex');
+      userBadge.classList.add('hidden');
+      userBadge.classList.remove('flex');
+      showAuth('login');
+      showToast('Berhasil keluar. Silakan masuk kembali.');
+    });
+
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      setLoggedInUser(name.split(' ')[0] || 'Mahasiswa');
+      registerForm.reset();
+      showLanding();
+      showToast(`Akun berhasil dibuat! Selamat datang, ${name}.`);
+    });
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const displayName = email.split('@')[0] || 'Mahasiswa';
+      setLoggedInUser(displayName);
+      loginForm.reset();
+      showLanding();
+      showToast(`Berhasil masuk sebagai ${displayName}.`);
+    });
+
+    // ---------- 4. MINI BOARD TUGAS KELOMPOK ----------
+    const statusOrder = ['todo', 'progress', 'done'];
+    const statusConfig = {
+      todo: { label: 'To Do', classes: 'bg-slate-100 text-slate-600 border-slate-200' },
+      progress: { label: 'On Progress', classes: 'bg-indigo-100 text-brand-700 border-indigo-200' },
+      done: { label: 'Done', classes: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+    };
+
+    const miniBoardList = document.getElementById('miniBoardList');
+    const doneCounter = document.getElementById('doneCounter');
+    const boardProgressBar = document.getElementById('boardProgressBar');
+    const addTaskModal = document.getElementById('addTaskModal');
+
+    function getInitials(name) {
+      return name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'KK';
+    }
+
+    function formatGroupDeadline(dateStr) {
+      if (!dateStr) return '-';
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const due = new Date(dateStr + 'T00:00:00');
+      const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return `Lewat ${Math.abs(diffDays)} hari`;
+      if (diffDays === 0) return 'Hari ini';
+      if (diffDays === 1) return 'Besok (H-1)';
+      return `H-${diffDays} (${due.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })})`;
+    }
+
+    function updateBoardProgress() {
+      const buttons = miniBoardList.querySelectorAll('.status-toggle');
+      const total = buttons.length;
+      const done = Array.from(buttons).filter(b => b.dataset.status === 'done').length;
+      doneCounter.textContent = `${done} / ${total} Selesai`;
+      boardProgressBar.style.width = total ? `${(done / total) * 100}%` : '0%';
+    }
+
+    function attachToggleEvent(btn) {
+      btn.addEventListener('click', () => {
+        const nextStatus = statusOrder[(statusOrder.indexOf(btn.dataset.status) + 1) % statusOrder.length];
+        const cfg = statusConfig[nextStatus];
+        btn.dataset.status = nextStatus;
+        btn.textContent = cfg.label;
+        btn.className = `status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border hover:opacity-90 transition cursor-pointer ${cfg.classes}`;
+        updateBoardProgress();
+      });
+    }
+
+    miniBoardList.querySelectorAll('.status-toggle').forEach(attachToggleEvent);
+
+    function renderGroupTaskCard(task) {
+      const cfg = statusConfig[task.status] || statusConfig.todo;
+      const card = document.createElement('div');
+      card.className = 'flex items-center justify-between gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50/30 hover:bg-indigo-50/60 transition';
+      card.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold shrink-0">${getInitials(task.assignee)}</div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-800 truncate">${task.title}</p>
+            <p class="text-xs text-slate-500">${task.assignee} • Deadline: ${formatGroupDeadline(task.deadline)}</p>
+          </div>
+        </div>
+        <button type="button" data-status="${task.status}" class="status-toggle shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border hover:opacity-90 transition cursor-pointer ${cfg.classes}">
+          ${cfg.label}
+        </button>
+      `;
+      attachToggleEvent(card.querySelector('.status-toggle'));
+      miniBoardList.prepend(card);
+      updateBoardProgress();
+    }
+
+    const savedGroupTasks = JSON.parse(localStorage.getItem('kk_custom_tasks') || '[]');
+    savedGroupTasks.forEach(renderGroupTaskCard);
+
+    document.getElementById('openAddTaskBtn').addEventListener('click', () => addTaskModal.classList.add('active'));
+    document.getElementById('closeAddTaskModal').addEventListener('click', () => addTaskModal.classList.remove('active'));
+    addTaskModal.addEventListener('click', (e) => { if (e.target === addTaskModal) addTaskModal.classList.remove('active'); });
+
+    document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newTask = {
+        title: document.getElementById('taskTitle').value.trim(),
+        assignee: document.getElementById('taskAssignee').value.trim(),
+        deadline: document.getElementById('taskDeadline').value,
+        status: document.getElementById('taskStatus').value
+      };
+      renderGroupTaskCard(newTask);
+      savedGroupTasks.push(newTask);
+      localStorage.setItem('kk_custom_tasks', JSON.stringify(savedGroupTasks));
+      e.target.reset();
+      addTaskModal.classList.remove('active');
+      showToast(`Tugas kelompok "${newTask.title}" ditambahkan!`);
+    });
+
+    // ---------- 5. PRICING & WAITLIST MODALS ----------
+    const planModal = document.getElementById('planModal');
+    const selectedPlanName = document.getElementById('selectedPlanName');
+    document.querySelectorAll('.select-plan-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPlanName.textContent = btn.dataset.plan;
+        planModal.classList.add('active');
+      });
+    });
+    document.getElementById('closePlanModal').addEventListener('click', () => planModal.classList.remove('active'));
+    document.getElementById('goToWaitlistFromModal').addEventListener('click', () => planModal.classList.remove('active'));
+    planModal.addEventListener('click', (e) => { if (e.target === planModal) planModal.classList.remove('active'); });
+
+    const thankYouModal = document.getElementById('thankYouModal');
+    document.getElementById('waitlistForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('userNamePreview').textContent = document.getElementById('fullName').value.trim() || 'Kawan';
+      thankYouModal.classList.add('active');
+      e.target.reset();
+    });
+    document.getElementById('closeThankYouModal').addEventListener('click', () => thankYouModal.classList.remove('active'));
+    thankYouModal.addEventListener('click', (e) => { if (e.target === thankYouModal) thankYouModal.classList.remove('active'); });
+    document.getElementById('submitSurveyBtn').addEventListener('click', () => {
+      const inp = document.getElementById('microSurveyInput');
+      if (!inp.value.trim()) { showToast('Tulis masukan singkat dulu ya!'); return; }
+      inp.value = '';
+      showToast('Terima kasih! Jawaban micro-survey tersimpan.');
+    });
+    document.getElementById('bookInterviewBtn').addEventListener('click', () => {
+      showToast('Tim kami akan segera menghubungimu via kontak terdaftar!');
+      thankYouModal.classList.remove('active');
+    });
+
+    // ---------- 6. FAQ ACCORDION ----------
+    const faqItems = document.querySelectorAll('.faq-item');
+    faqItems.forEach(item => {
+      item.querySelector('.faq-trigger').addEventListener('click', () => {
+        const isOpen = item.dataset.open === 'true';
+        faqItems.forEach(other => other.dataset.open = 'false');
+        item.dataset.open = isOpen ? 'false' : 'true';
+      });
+    });
+  </script>
+</body>
+</html>
